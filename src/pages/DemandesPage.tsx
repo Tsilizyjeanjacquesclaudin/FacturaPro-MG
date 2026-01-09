@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
 import { useData } from '@/contexts/DataContext';
@@ -29,14 +29,25 @@ export default function DemandesPage() {
   const { demandes, clients, quotes, invoices, deleteDemande, getQuoteById, getInvoiceById } = useData();
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredDemandes = demandes.filter(demande => {
-    const client = clients.find(c => c.id === demande.clientId);
-    const matchesSearch = 
-      client?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      demande.mailSubject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      demande.mailContent.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSearch;
-  });
+  // Trier les demandes par date (plus récent en haut)
+  const sortedAndFilteredDemandes = useMemo(() => {
+    const filtered = demandes.filter(demande => {
+      const client = clients.find(c => c.id === demande.clientId);
+      const matchesSearch = 
+        client?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        demande.mailSubject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        demande.mailContent.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesSearch;
+    });
+
+    // Trier par date décroissante (plus récent en haut)
+    return filtered.sort((a, b) => {
+      // Convertir les dates en timestamps pour comparaison
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      return dateB - dateA; // Décroissant (plus récent d'abord)
+    });
+  }, [demandes, clients, searchQuery]);
 
   const handleDelete = (id: string) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette demande ?')) {
@@ -86,7 +97,9 @@ export default function DemandesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Demandes Clients</h1>
-            <p className="text-muted-foreground">Gérez les demandes de vos clients</p>
+            <p className="text-muted-foreground">
+              Gérez les demandes de vos clients - Triées par date (plus récentes en haut)
+            </p>
           </div>
           <Button asChild>
             <Link to="/demandes/new">
@@ -101,7 +114,7 @@ export default function DemandesPage() {
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Rechercher..."
+              placeholder="Rechercher par client, objet ou contenu..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
@@ -109,12 +122,23 @@ export default function DemandesPage() {
           </div>
         </div>
 
+        {/* Info nombre de demandes */}
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>
+            {sortedAndFilteredDemandes.length} demande{sortedAndFilteredDemandes.length > 1 ? 's' : ''} trouvée{sortedAndFilteredDemandes.length > 1 ? 's' : ''}
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-blue-500"></span>
+            Tri automatique: plus récent → plus ancien
+          </span>
+        </div>
+
         {/* Table */}
         <div className="rounded-lg border border-border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
+                <TableHead className="w-[120px]">Date</TableHead>
                 <TableHead>Client</TableHead>
                 <TableHead>Objet</TableHead>
                 <TableHead>Fournisseur</TableHead>
@@ -125,14 +149,14 @@ export default function DemandesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredDemandes.length === 0 ? (
+              {sortedAndFilteredDemandes.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                     Aucune demande trouvée
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredDemandes.map((demande) => {
+                sortedAndFilteredDemandes.map((demande) => {
                   const client = clients.find(c => c.id === demande.clientId);
                   const quoteStatus = getQuoteStatus(demande.quoteId);
                   const invoiceStatus = getInvoiceStatus(demande.invoiceId);
@@ -140,15 +164,24 @@ export default function DemandesPage() {
                   return (
                     <TableRow key={demande.id}>
                       <TableCell className="font-medium">
-                        {format(new Date(demande.date), 'dd/MM/yyyy', { locale: fr })}
+                        <div className="flex flex-col">
+                          <span>{format(new Date(demande.date), 'dd/MM/yyyy', { locale: fr })}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {format(new Date(demande.date), 'HH:mm', { locale: fr })}
+                          </span>
+                        </div>
                       </TableCell>
                       <TableCell>{client?.name || 'Client inconnu'}</TableCell>
-                      <TableCell className="max-w-[200px] truncate">{demande.mailSubject}</TableCell>
+                      <TableCell className="max-w-[200px] truncate" title={demande.mailSubject}>
+                        {demande.mailSubject}
+                      </TableCell>
                       <TableCell>
                         {demande.supplierName ? (
                           <div className="flex items-center gap-1">
                             <Truck className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-sm truncate max-w-[100px]">{demande.supplierName}</span>
+                            <span className="text-sm truncate max-w-[100px]" title={demande.supplierName}>
+                              {demande.supplierName}
+                            </span>
                           </div>
                         ) : (
                           <span className="text-muted-foreground">-</span>
