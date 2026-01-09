@@ -1,24 +1,72 @@
-# Logs
-logs
-*.log
+﻿
+# ============================================
+# FACTURAPRO - Configuration Git
+# ============================================
+
+# Dépendances
+node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Variables d'environnement
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# Build outputs
+dist/
+build/
+.out/
+.next/
+
+# ============================================
+# Fichiers volumineux / binaires (NE PAS COMMITER)
+# ============================================
+
+# Exécutables Windows
+*.exe
+*.msi
+*.dll
+
+# Documents Office
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pptx
+
+# Images (sauf logos petits dans assets/)
+src/pages/*.png
+src/pages/*.jpg
+src/pages/*.jpeg
+src/pages/*.gif
+
+# Archives
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# ============================================
+# Fichiers système
+# ============================================
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+
+# ============================================
+# IDE / Éditeurs
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ============================================
+# Base de données
+# ============================================
+*.db
+*.sqlite
